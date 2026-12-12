@@ -1,0 +1,30 @@
+{
+  "name": "dukaanstudio-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DukaanStudio sales kit generator backend: uploads, AI pipeline, audio, HyperFrames rendering.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@google/genai": "^1.9.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "gsap": "^3.15.1",
+    "multer": "^2.0.1",
+    "nanoid": "^5.1.5"
+  },
+  "devDependencies": {
+    "fast-check": "^4.1.0",
+    "supertest": "^7.1.0",
+    "vitest": "^3.1.1"
+  }
+}

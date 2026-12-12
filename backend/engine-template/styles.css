@@ -1,0 +1,85 @@
+/* DukaanStudio Master Template styles. Local-only: no network fonts. */
+/* Local-only faces: use an installed copy if present, else the system fallback in the stacks below. */
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 400 800; src: local("Plus Jakarta Sans"), local("PlusJakartaSans-ExtraBold"), local("Segoe UI"), local("Arial"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400 800; src: local("JetBrains Mono"), local("JetBrainsMono-Regular"), local("Consolas"), local("Courier New"); }
+
+:root {
+  --brand-primary: #111113;
+  --brand-accent: #10b981;
+  --font-heading: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", "Courier New", monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: #000;
+  overflow: hidden;
+  font-family: var(--font-heading);
+  color: #fff;
+}
+
+/* Stage canvas per ratio (class is set on <body> by template.js) */
+.stage { position: relative; overflow: hidden; background: var(--brand-primary); }
+.ratio-9-16 .stage { width: 720px; height: 1280px; }
+.ratio-1-1 .stage { width: 720px; height: 720px; }
+.ratio-16-9 .stage { width: 1280px; height: 720px; }
+
+/* Five scene containers, intentionally empty; content is added by task 4.2 */
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+h1, h2, h3, .scene-heading { font-family: var(--font-heading); font-weight: 800; }
+.price, .price-value { font-family: var(--font-mono); font-weight: 700; }
+
+/* Platform UI safe zone: only in 9:16, only price and outro content columns */
+.safe-zone-bottom { padding-bottom: 0; }
+.ratio-9-16 .safe-zone-bottom { padding-bottom: 160px; }
+
+/* ---- Scene content (task 4.2) ---- */
+.bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: center center; }
+.shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,0) 35%, rgba(0,0,0,.65)); }
+
+.logo-badge, .logo-img.top-left-badge { position: absolute; top: 40px; left: 40px; }
+.logo-badge { padding: 12px 22px; border-radius: 14px; background: var(--brand-primary); color: #fff; font-weight: 800; font-size: 28px; letter-spacing: .5px; border: 2px solid var(--brand-accent); }
+.logo-img.top-left-badge { width: 96px; height: 96px; object-fit: contain; border-radius: 16px; background: rgba(255,255,255,.9); padding: 8px; }
+
+.hook-headline { position: absolute; left: 40px; right: 40px; bottom: 18%; font-size: 76px; line-height: 1.05; text-transform: uppercase; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+.ratio-16-9 .hook-headline { font-size: 64px; bottom: 12%; }
+.ratio-1-1 .hook-headline { font-size: 64px; bottom: 12%; }
+.kw { display: inline-block; }
+
+.pills { position: absolute; left: 40px; right: 40px; bottom: 14%; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.ratio-16-9 .pills { bottom: 8%; gap: 12px; }
+.pill { padding: 16px 32px; border-radius: 999px; background: var(--brand-accent); color: #fff; font-weight: 800; font-size: 40px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.ratio-16-9 .pill, .ratio-1-1 .pill { font-size: 30px; padding: 10px 24px; }
+
+.benefit-headline { position: absolute; left: 40px; right: 40px; bottom: 16%; font-size: 64px; line-height: 1.1; text-shadow: 0 4px 24px rgba(0,0,0,.65); }
+.ratio-16-9 .benefit-headline, .ratio-1-1 .benefit-headline { font-size: 50px; bottom: 10%; }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+
+.scene-price { background: var(--brand-primary); }
+.scene-outro { background: var(--brand-primary); }
+.content-col { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 40px; }
+.price-card { width: 100%; max-width: 560px; max-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 28px; border-radius: 28px; background: rgba(255,255,255,.08); border: 2px solid var(--brand-accent); }
+.card-shot { width: 100%; height: 420px; object-fit: cover; border-radius: 18px; }
+.ratio-16-9 .card-shot { height: 240px; }
+.ratio-1-1 .card-shot { height: 260px; }
+.price-value { font-size: 72px; color: #fff; }
+.ratio-16-9 .price-value, .ratio-1-1 .price-value { font-size: 56px; }
+.cod-badge { padding: 14px 28px; border-radius: 999px; background: #10B981; color: #fff; font-weight: 800; font-size: 28px; text-align: center; }
+
+.outro-logo.logo-badge, .outro-logo.logo-img { position: static; }
+.outro-logo.logo-img { width: 180px; height: 180px; object-fit: contain; }
+.outro-logo.logo-badge { font-size: 44px; padding: 20px 36px; }
+.outro-brand { font-size: 56px; text-align: center; }
+.outro-cta { font-size: 36px; font-weight: 700; text-align: center; color: var(--brand-accent); }

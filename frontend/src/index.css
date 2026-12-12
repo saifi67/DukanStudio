@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Atelier Minimalism theme wiring (Requirement 15.3).
+ *
+ * Base layer: canvas background, Inter body copy, Plus Jakarta Sans headings,
+ * JetBrains Mono for PKR prices and timers.
+ *
+ * Component layer: the only sanctioned ways to consume the theme are the
+ * semantic classes below (plus the `signal` Tailwind color namespace).
+ * Studio Emerald (#10B981) appears exclusively in `.sse-pulse`,
+ * `.badge-sovereign`, and `.badge-cod`.
+ */
+
+@layer base {
+  html {
+    @apply bg-canvas text-cta font-body antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display;
+  }
+
+  body {
+    @apply bg-canvas;
+  }
+}
+
+@layer components {
+  /* White card: 1px solid #EAEAEA border, rounded-xl corners. */
+  .card-atelier {
+    @apply bg-surface border border-hairline rounded-xl;
+  }
+
+  /* Obsidian Theater panel: #0B0B0D dark stage. */
+  .theater-panel {
+    @apply bg-theater text-white rounded-xl;
+  }
+
+  /* Jet Black primary CTA: #111113. */
+  .btn-cta {
+    @apply bg-cta text-white font-display rounded-xl px-5 py-3 text-sm;
+  }
+
+  /* Live SSE pulse dot — Studio Emerald #10B981, SSE pulses only. */
+  .sse-pulse {
+    @apply bg-signal-pulse rounded-full;
+  }
+
+  /* "Sovereign AI" badge — Studio Emerald #10B981, badge use only. */
+  .badge-sovereign {
+    @apply border-signal-badge text-signal-badge font-display text-xs px-2.5 py-1 rounded-full border;
+  }
+
+  /* "COD Ready" badge — Studio Emerald #10B981, badge use only. */
+  .badge-cod {
+    @apply bg-signal-badge text-white font-display text-xs px-2.5 py-1 rounded-full;
+  }
+
+  /* PKR prices and timers render in JetBrains Mono. */
+  .mono-price,
+  .mono-timer {
+    @apply font-mono;
+  }
+}
