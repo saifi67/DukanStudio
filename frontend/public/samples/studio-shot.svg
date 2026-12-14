@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Sample AI studio shot of the same perfume bottle on a clean backdrop">
+  <defs>
+    <radialGradient id="backdrop" cx="0.5" cy="0.38" r="0.8">
+      <stop offset="0" stop-color="#f6efe4"/>
+      <stop offset="0.6" stop-color="#e2d6c3"/>
+      <stop offset="1" stop-color="#bfae94"/>
+    </radialGradient>
+    <linearGradient id="plinth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf8f3"/>
+      <stop offset="1" stop-color="#d9cdb9"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9a24a"/>
+      <stop offset="0.35" stop-color="#f5dc96"/>
+      <stop offset="0.6" stop-color="#e2bd62"/>
+      <stop offset="1" stop-color="#a88231"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1b1b1e"/>
+      <stop offset="0.5" stop-color="#3a3a40"/>
+      <stop offset="1" stop-color="#121214"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b4a33" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#5b4a33" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#backdrop)"/>
+  <!-- plinth -->
+  <ellipse cx="400" cy="820" rx="260" ry="46" fill="#cbbca5"/>
+  <rect x="140" y="780" width="520" height="220" fill="url(#plinth)"/>
+  <ellipse cx="400" cy="780" rx="260" ry="46" fill="#fdfbf7"/>
+  <ellipse cx="400" cy="786" rx="170" ry="26" fill="url(#shadow)"/>
+  <!-- product: centred hero bottle -->
+  <rect x="290" y="440" width="220" height="340" rx="30" fill="url(#glass)"/>
+  <rect x="306" y="456" width="26" height="300" rx="13" fill="#fff" opacity="0.45"/>
+  <rect x="325" y="560" width="150" height="110" rx="6" fill="#111113" opacity="0.92"/>
+  <text x="400" y="610" text-anchor="middle" font-family="Georgia, serif" font-size="26" fill="#f5dc96" letter-spacing="4">OUD</text>
+  <text x="400" y="642" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#e9dfc8" letter-spacing="3">EAU DE PARFUM</text>
+  <rect x="360" y="380" width="80" height="70" rx="8" fill="#b8902f"/>
+  <rect x="340" y="320" width="120" height="70" rx="12" fill="url(#cap)"/>
+  <!-- soft key-light glint -->
+  <ellipse cx="250" cy="200" rx="160" ry="90" fill="#fff" opacity="0.25"/>
+</svg>

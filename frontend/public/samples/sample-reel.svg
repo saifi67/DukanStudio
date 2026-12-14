@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640" role="img" aria-label="Sample 9:16 reel frame with headline, PKR price and cash on delivery call to action">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1a1f"/>
+      <stop offset="1" stop-color="#0b0b0d"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9a24a"/>
+      <stop offset="0.4" stop-color="#f5dc96"/>
+      <stop offset="1" stop-color="#a88231"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="640" fill="url(#bg)"/>
+  <text x="28" y="78" font-family="Arial, sans-serif" font-weight="700" font-size="30" fill="#ffffff">Smell Like</text>
+  <text x="28" y="114" font-family="Arial, sans-serif" font-weight="700" font-size="30" fill="#f5dc96">Royalty Daily</text>
+  <circle cx="180" cy="300" r="110" fill="#2a2a30"/>
+  <rect x="135" y="235" width="90" height="140" rx="14" fill="url(#glass)"/>
+  <rect x="160" y="205" width="40" height="34" rx="5" fill="#b8902f"/>
+  <rect x="150" y="180" width="60" height="32" rx="6" fill="#1b1b1e"/>
+  <g font-family="Arial, sans-serif" font-size="12" fill="#ffffff">
+    <rect x="28" y="440" width="96" height="28" rx="14" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="76" y="458" text-anchor="middle">Long Lasting</text>
+    <rect x="132" y="440" width="96" height="28" rx="14" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="180" y="458" text-anchor="middle">Gift Ready</text>
+    <rect x="236" y="440" width="96" height="28" rx="14" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="284" y="458" text-anchor="middle">Best Price</text>
+  </g>
+  <text x="28" y="520" font-family="'Courier New', monospace" font-weight="700" font-size="28" fill="#ffffff">Rs. 2,499</text>
+  <text x="28" y="548" font-family="Arial, sans-serif" font-size="13" fill="#d4d4d8">Free Cash on Delivery</text>
+  <rect x="28" y="568" width="304" height="44" rx="10" fill="#ffffff"/>
+  <text x="180" y="596" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="15" fill="#111113">Order now on Daraz</text>
+</svg>
