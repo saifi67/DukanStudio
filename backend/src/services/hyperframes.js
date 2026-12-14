@@ -34,9 +34,37 @@ const IS_WIN = process.platform === 'win32';
 // process helpers
 // ---------------------------------------------------------------------------
 
+// HyperFrames captures frames with headless Chrome. Its own download of
+// chrome-headless-shell can fail (blocked network, partial install), so point
+// it at a Chrome/Edge already on the machine. HYPERFRAMES_BROWSER_PATH in the
+// environment always wins; any Chrome build works for the screenshot path.
+const BROWSER_CANDIDATES = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  process.env.LOCALAPPDATA && `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+].filter(Boolean);
+
+let browserPathCache;
+export function resolveBrowserPath() {
+  if (browserPathCache !== undefined) return browserPathCache;
+  const fromEnv = process.env.HYPERFRAMES_BROWSER_PATH?.trim();
+  if (fromEnv && fs.existsSync(fromEnv)) return (browserPathCache = fromEnv);
+  browserPathCache = BROWSER_CANDIDATES.find((p) => fs.existsSync(p)) ?? null;
+  return browserPathCache;
+}
+
 function run(cmd, args, { cwd, timeoutMs = 60_000, shell = false, onData } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { cwd, shell, windowsHide: true });
+    const browser = resolveBrowserPath();
+    const env = browser ? { ...process.env, HYPERFRAMES_BROWSER_PATH: browser } : process.env;
+    const child = spawn(cmd, args, { cwd, shell, windowsHide: true, env });
     let stdout = '';
     let stderr = '';
     let timedOut = false;

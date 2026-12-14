@@ -7,7 +7,7 @@
 
 import { copySchema } from '../lib/copySchema.js';
 import { STAGE_LABELS } from '../lib/events.js';
-import { getGeminiApiKey, getGoogleTtsApiKey } from '../config/env.js';
+import { getParanineApiKey } from '../config/env.js';
 import {
   getJob,
   updateJob,
@@ -17,14 +17,14 @@ import {
 } from '../store/jobStore.js';
 import { generateStudioImages } from './imageGen.js';
 import { generateSalesCopy } from './paranine.js';
-import { synthesizeVoiceover } from './googleTts.js';
+import { synthesizeVoiceover } from './paranineTts.js';
 import { assembleAndRender } from './hyperframes.js';
 
 const DEFAULT_DURATION_SEC = 28;
 const IMAGE_SHOT_COUNT = 3;
 const IMAGE_SHOT_COST_USD = 0.04;
 const TEXT_COST_USD = 0.002;
-const TTS_COST_USD = 0.005;
+const TTS_COST_USD = 0.001; // Kokoro: ~Rs 344 per 1M chars (~$1.24/M); a 70-word script is ~450 chars
 
 // Job ids with a pipeline currently running; guards duplicate concurrent runs.
 const inFlight = new Set();
@@ -143,7 +143,7 @@ async function run(jobId, { imageGen, paranine, tts, render, store }) {
   // Rough cost estimate; emitComplete (inside the render service) reads it.
   const imageCost = imagesUsedFallback ? 0 : IMAGE_SHOT_COUNT * IMAGE_SHOT_COST_USD;
   const textCost = copyUsedLiveApi ? TEXT_COST_USD : 0;
-  const ttsCost = getGeminiApiKey() || getGoogleTtsApiKey() ? TTS_COST_USD : 0;
+  const ttsCost = getParanineApiKey() ? TTS_COST_USD : 0;
   safe(() =>
     store.updateJob(jobId, {
       metrics: { estimatedCostUsd: Number((imageCost + textCost + ttsCost).toFixed(4)) },

@@ -31,11 +31,26 @@ export const isLanguage = (v) => LANGUAGES.includes(v);
 export const getPort = () => parseInt(process.env.PORT || '4000', 10);
 export const getGeminiApiKey = () => process.env.GEMINI_API_KEY?.trim() || null;
 export const getGeminiImageModel = () => process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image';
-export const getGeminiTtsModel = () => process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
-export const getGeminiTextModel = () => process.env.GEMINI_TEXT_MODEL || 'gemini-3.1-flash-lite-preview';
 export const getParanineApiKey = () => process.env.PARANINE_API_KEY?.trim() || null;
-export const getParanineBaseUrl = () => process.env.PARANINE_BASE_URL?.trim() || null;
-export const getGoogleTtsApiKey = () => process.env.GOOGLE_TTS_API_KEY?.trim() || null;
+
+// The Paranine API lives at https://sovereign.paranine.com/v1. Accept the
+// marketing host (paranine.com) or a URL without /v1 and correct it, so a
+// copy-pasted base URL still works.
+const PARANINE_DEFAULT_BASE = 'https://sovereign.paranine.com/v1';
+export const getParanineBaseUrl = () => {
+  const raw = process.env.PARANINE_BASE_URL?.trim().replace(/\/+$/, '');
+  if (!raw) return PARANINE_DEFAULT_BASE;
+  try {
+    if (/^(www\.)?paranine\.com$/i.test(new URL(raw).hostname)) return PARANINE_DEFAULT_BASE;
+  } catch {
+    return PARANINE_DEFAULT_BASE;
+  }
+  return /\/v1$/.test(raw) ? raw : `${raw}/v1`;
+};
+export const getParanineTextModel = () =>
+  process.env.PARANINE_MODEL?.trim() || 'paranine/qwen4-35b-a3b';
+export const getParanineTtsModel = () =>
+  process.env.PARANINE_TTS_MODEL?.trim() || 'paranine/kokoro';
 
 // Render concurrency is always >= 1; malformed values fall back to 1.
 export const getRenderConcurrency = () => {
@@ -53,9 +68,6 @@ export const isProduction = () => process.env.NODE_ENV === 'production';
 export const port = getPort;
 export const geminiApiKey = getGeminiApiKey;
 export const geminiImageModel = getGeminiImageModel;
-export const geminiTtsModel = getGeminiTtsModel;
-export const geminiTextModel = getGeminiTextModel;
 export const paranineApiKey = getParanineApiKey;
 export const paranineBaseUrl = getParanineBaseUrl;
-export const googleTtsApiKey = getGoogleTtsApiKey;
 export const renderConcurrency = getRenderConcurrency;

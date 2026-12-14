@@ -1,35 +1,39 @@
-// services/googleTts.js
-// Stage 3: voiceover synthesis (Requirements 10.1-10.7).
-//   synthesizeVoiceover(jobId, deps = { gemini, fetchFn, runFfmpeg, probeDuration })
+// services/paranineTts.js
+// Stage 3: voiceover synthesis on Paranine (paranine/kokoro via
+// POST /v1/audio/speech).
+//   synthesizeVoiceover(jobId, deps = { paranine, fetchFn, runFfmpeg, probeDuration })
 //     -> { durationSec, finalAudioPath }
-// Chain: Google Cloud TTS (when GOOGLE_TTS_API_KEY set) -> Gemini TTS ->
-// vibe BGM bed / 28s silent MP3. Never throws. Does not call setStage.
+// Chain: Paranine speech (one retry, second voice) -> vibe BGM bed / 28s
+// silent MP3. Never throws. Does not call setStage.
+//
+// Urdu: Kokoro has no Urdu voice and mispronounces Urdu script, but it reads
+// Hindi (Devanagari) clearly and spoken Hindi and Urdu are near-identical.
+// For language 'ur' the script is first converted to Devanagari with a
+// Paranine chat call (display copy stays in Urdu script).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { BACKEND_ROOT, getGoogleTtsApiKey } from '../config/env.js';
-import { getGemini } from '../lib/geminiClient.js';
+import { BACKEND_ROOT } from '../config/env.js';
+import { getParanine, chatCompletion, speech } from '../lib/paranineClient.js';
 import { jobDir } from '../lib/paths.js';
 import { runWithRetry } from '../lib/retry.js';
 import { probeDuration as defaultProbe } from '../lib/ffprobe.js';
 import { getJob, emitAsset, emitError } from '../store/jobStore.js';
 
-const TTS_TIMEOUT_MS = 45000;
+const TTS_TIMEOUT_MS = 60_000;
 const FALLBACK_SECONDS = 28;
 const BGM_DB = '-18dB';
 const GENERIC_SCRIPT = 'Discover our latest collection. Quality you can trust, delivered to your door.';
 
-const CLOUD_VOICES = {
-  en: [
-    { languageCode: 'en-US', name: 'en-US-Chirp3-HD-Aoede' },
-    { languageCode: 'en-US', name: 'en-US-Studio-O' },
-  ],
-  ur: [
-    { languageCode: 'ur-PK', name: 'ur-PK-Wavenet-A' },
-    { languageCode: 'ur-IN', name: 'ur-IN-Wavenet-A' },
-  ],
+// Kokoro voices: English female, then a second option for the retry.
+// Urdu uses Kokoro's Hindi voices (see header note).
+const VOICES = {
+  en: ['af_aoede', 'af_bella'],
+  ur: ['hf_alpha', 'hm_omega'],
 };
-const GEMINI_VOICES = ['Aoede', 'Kore'];
+
+const TRANSLIT_SYSTEM =
+  'You convert text between scripts. Reply with the converted text only, no quotes, no commentary.';
 
 function defaultRunFfmpeg(args) {
   return new Promise((resolve, reject) => {
@@ -53,52 +57,43 @@ function defaultRunFfmpeg(args) {
 const bgmPathFor = (vibe) =>
   vibe ? path.join(BACKEND_ROOT, 'assets', 'audio', `${vibe}.mp3`) : null;
 
-async function cloudTts({ script, language, apiKey, fetchFn, outFile }) {
-  const voices = CLOUD_VOICES[language] || CLOUD_VOICES.en;
-  let attempt = 0;
-  const buf = await runWithRetry(async () => {
-    const voice = voices[Math.min(attempt, voices.length - 1)];
-    attempt += 1;
-    const res = await fetchFn(
-      `https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          input: { text: script },
-          voice,
-          audioConfig: { audioEncoding: 'MP3' },
-        }),
-      },
-    );
-    if (!res.ok) throw new Error(`Cloud TTS HTTP ${res.status}`);
-    const data = await res.json();
-    if (!data?.audioContent) throw new Error('Cloud TTS returned no audioContent');
-    return Buffer.from(data.audioContent, 'base64');
-  }, { timeoutMs: TTS_TIMEOUT_MS });
-  fs.writeFileSync(outFile, buf);
+const hasDevanagari = (s) => /[\u0900-\u097F]/.test(s);
+
+// Urdu script (or Roman Urdu) -> Devanagari so Kokoro's Hindi voice can read it.
+async function toSpeakableUrdu(script, client, fetchFn) {
+  const out = await runWithRetry(
+    () =>
+      chatCompletion(
+        client,
+        {
+          system: TRANSLIT_SYSTEM,
+          user:
+            'Rewrite this Urdu text in Hindi Devanagari script, keeping the same words and meaning ' +
+            '(transliterate, do not translate or summarize). Keep numbers and punctuation.\n\n' +
+            script,
+          temperature: 0,
+        },
+        { fetchFn, timeoutMs: 30_000 },
+      ),
+    { timeoutMs: 32_000 },
+  );
+  const text = out.trim();
+  if (!hasDevanagari(text)) throw new Error('Devanagari conversion returned no Devanagari text');
+  return text;
 }
 
-async function geminiTts({ script, gemini, runFfmpeg, dir, outFile }) {
+async function paranineSpeech({ text, language, client, fetchFn, outFile }) {
+  const voices = VOICES[language] || VOICES.en;
   let attempt = 0;
-  const b64 = await runWithRetry(async () => {
-    const voiceName = GEMINI_VOICES[Math.min(attempt, GEMINI_VOICES.length - 1)];
-    attempt += 1;
-    const response = await gemini.ai.models.generateContent({
-      model: gemini.ttsModel,
-      contents: [{ parts: [{ text: script }] }],
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-      },
-    });
-    const data = response?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (!data) throw new Error('Gemini TTS returned no audio data');
-    return data;
-  }, { timeoutMs: TTS_TIMEOUT_MS });
-  const pcm = path.join(dir, 'voiceover.pcm');
-  fs.writeFileSync(pcm, Buffer.from(b64, 'base64'));
-  await runFfmpeg(['-y', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', pcm, outFile]);
+  const buf = await runWithRetry(
+    () => {
+      const voice = voices[Math.min(attempt, voices.length - 1)];
+      attempt += 1;
+      return speech(client, { input: text, voice }, { fetchFn, timeoutMs: TTS_TIMEOUT_MS });
+    },
+    { timeoutMs: TTS_TIMEOUT_MS + 5_000 },
+  );
+  fs.writeFileSync(outFile, buf);
 }
 
 async function fallbackAudio({ vibe, runFfmpeg, outFile }) {
@@ -119,7 +114,7 @@ async function fallbackAudio({ vibe, runFfmpeg, outFile }) {
 }
 
 export async function synthesizeVoiceover(jobId, deps = {}) {
-  const gemini = 'gemini' in deps ? deps.gemini : getGemini();
+  const client = 'paranine' in deps ? deps.paranine : getParanine();
   const fetchFn = deps.fetchFn || globalThis.fetch;
   const runFfmpeg = deps.runFfmpeg || defaultRunFfmpeg;
   const probe = deps.probeDuration || defaultProbe;
@@ -138,22 +133,13 @@ export async function synthesizeVoiceover(jobId, deps = {}) {
     const vibe = job?.config?.vibe;
 
     let realSpeech = false;
-    const cloudKey = getGoogleTtsApiKey();
-
-    if (cloudKey && typeof fetchFn === 'function') {
+    if (client && typeof fetchFn === 'function') {
       try {
-        await cloudTts({ script, language, apiKey: cloudKey, fetchFn, outFile: voiceoverPath });
+        const text = language === 'ur' ? await toSpeakableUrdu(script, client, fetchFn) : script;
+        await paranineSpeech({ text, language, client, fetchFn, outFile: voiceoverPath });
         realSpeech = true;
       } catch (err) {
-        console.warn('[tts] Cloud TTS failed:', err?.message);
-      }
-    }
-    if (!realSpeech && gemini?.ai) {
-      try {
-        await geminiTts({ script, gemini, runFfmpeg, dir, outFile: voiceoverPath });
-        realSpeech = true;
-      } catch (err) {
-        console.warn('[tts] Gemini TTS failed:', err?.message);
+        console.warn('[tts] Paranine speech failed:', err?.message);
       }
     }
     if (!realSpeech) {

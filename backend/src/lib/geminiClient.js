@@ -1,17 +1,13 @@
 // lib/geminiClient.js
-// Single @google/genai client factory shared by the image, text-fallback, and
-// TTS stages ("one Google key, three uses").
+// Optional @google/genai client, now used ONLY for Stage 1 studio images
+// (Paranine has no image-generation endpoint). Copywriting and voiceover run
+// on Paranine (see lib/paranineClient.js).
 //
-//   getGemini() -> { ai, imageModel, ttsModel, textModel } | null
-// Returns null when GEMINI_API_KEY is blank so callers route to their
-// deterministic fallbacks without touching the network.
+//   getGemini() -> { ai, imageModel } | null
+// Returns null when GEMINI_API_KEY is blank so image generation falls back to
+// the seller's original photos without touching the network.
 import { GoogleGenAI } from '@google/genai';
-import {
-  getGeminiApiKey,
-  getGeminiImageModel,
-  getGeminiTtsModel,
-  getGeminiTextModel,
-} from '../config/env.js';
+import { getGeminiApiKey, getGeminiImageModel } from '../config/env.js';
 
 export function getGemini() {
   const apiKey = getGeminiApiKey();
@@ -19,8 +15,6 @@ export function getGemini() {
   return {
     ai: new GoogleGenAI({ apiKey }),
     imageModel: getGeminiImageModel(),
-    ttsModel: getGeminiTtsModel(),
-    textModel: getGeminiTextModel(),
   };
 }
 

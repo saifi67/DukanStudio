@@ -1,15 +1,15 @@
 // services/paranine.js
-// Stage 1 copywriting: Paranine (OpenAI-compatible) -> Gemini text -> static
-// template. Never throws, never calls setStage (the pipeline owns stages).
-// Requirements 9.1-9.4.
+// Stage 2 copywriting: Paranine chat completions (OpenAI-compatible) with one
+// retry -> static template. Never throws, never calls setStage (the pipeline
+// owns stages). Requirements 9.1-9.4.
 
-import { getParanineApiKey, getParanineBaseUrl } from '../config/env.js';
-import { getGemini } from '../lib/geminiClient.js';
+import { getParanine, chatCompletion } from '../lib/paranineClient.js';
+import { runWithRetry } from '../lib/retry.js';
 import { safeJson } from '../lib/safeJson.js';
 import { copySchema } from '../lib/copySchema.js';
 import { getJob, emitAsset, emitError } from '../store/jobStore.js';
 
-const PARANINE_TIMEOUT_MS = 20_000;
+const PARANINE_TIMEOUT_MS = 30_000;
 
 const SYSTEM_PROMPT =
   'You are a Pakistani e-commerce copywriter. Reply with a single valid JSON object only, no markdown, no commentary.';
@@ -61,46 +61,17 @@ function buildPrompt(config) {
   ].join('\n');
 }
 
-async function callParanine(prompt, fetchFn) {
-  const apiKey = getParanineApiKey();
-  const baseUrl = getParanineBaseUrl();
-  if (!apiKey || !baseUrl) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PARANINE_TIMEOUT_MS);
-  try {
-    const res = await fetchFn(`${baseUrl.replace(/\/+$/, '')}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: process.env.PARANINE_MODEL?.trim() || 'paranine',
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: prompt },
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.7,
-      }),
-      signal: controller.signal,
-    });
-    if (!res || !res.ok) return null;
-    const data = await res.json();
-    return data?.choices?.[0]?.message?.content ?? null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function callGemini(prompt, gemini) {
-  if (!gemini?.ai) return null;
-  const response = await gemini.ai.models.generateContent({
-    model: gemini.textModel,
-    contents: prompt,
-    config: { responseMimeType: 'application/json' },
-  });
-  return response?.text ?? null;
+async function callParanine(prompt, fetchFn, client) {
+  if (!client) return null;
+  return runWithRetry(
+    () =>
+      chatCompletion(
+        client,
+        { system: SYSTEM_PROMPT, user: prompt, json: true, temperature: 0.7 },
+        { fetchFn, timeoutMs: PARANINE_TIMEOUT_MS },
+      ),
+    { timeoutMs: PARANINE_TIMEOUT_MS + 2_000 },
+  );
 }
 
 function parseCopy(text, config) {
@@ -120,19 +91,12 @@ export async function generateSalesCopy(jobId, deps = {}) {
     const prompt = buildPrompt(config);
     const fetchFn = deps.fetchFn ?? globalThis.fetch;
 
+    const client = deps.paranine !== undefined ? deps.paranine : getParanine();
     try {
-      copy = parseCopy(await callParanine(prompt, fetchFn), config);
-    } catch {
+      copy = parseCopy(await callParanine(prompt, fetchFn, client), config);
+    } catch (err) {
+      console.warn(`[copy] Paranine failed: ${err?.message || err}`);
       copy = null;
-    }
-
-    if (!copy) {
-      try {
-        const gemini = deps.gemini !== undefined ? deps.gemini : getGemini();
-        copy = parseCopy(await callGemini(prompt, gemini), config);
-      } catch {
-        copy = null;
-      }
     }
   } catch {
     copy = null;
